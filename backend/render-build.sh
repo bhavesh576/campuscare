@@ -1,14 +1,22 @@
 #!/usr/bin/env bash
 # Render build script for CampusCare backend
 set -o errexit
+set -o pipefail
+set -o nounset
 
+echo "==> Installing Python dependencies"
 pip install --upgrade pip
 pip install -r requirements.txt
 
-# Copy static frontend into backend/static so FastAPI can serve it at /
-STATIC_DIR="$(dirname "$0")/static"
+echo "==> Staging frontend into backend/static"
+# Resolve paths relative to this script so it works regardless of cwd
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+STATIC_DIR="$SCRIPT_DIR/static"
+
 rm -rf "$STATIC_DIR"
-cp -r "$(dirname "$0")/../frontend" "$STATIC_DIR"
-# Drop the local dev proxy server.py — it's not needed in production
+cp -r "$REPO_ROOT/frontend" "$STATIC_DIR"
 rm -f "$STATIC_DIR/server.py"
-echo "Frontend staged at $STATIC_DIR"
+
+echo "==> Frontend staged at $STATIC_DIR"
+ls -la "$STATIC_DIR"
