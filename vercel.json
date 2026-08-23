@@ -1,0 +1,19 @@
+{
+  "buildCommand": null,
+  "outputDirectory": "frontend",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://YOUR-RENDER-BACKEND.onrender.com/api/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://YOUR-RENDER-BACKEND.onrender.com/uploads/:path*" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      ]
+    }
+  ]
+}

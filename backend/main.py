@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Optional
 from fastapi import FastAPI, Depends, HTTPException, Header, UploadFile, File
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, Column, Integer, String, Boolean, Float, DateTime, Text
@@ -68,9 +69,36 @@ app=FastAPI(title='CampusCare API')
 UPLOAD_DIR=os.path.join(os.path.dirname(__file__),'uploads'); os.makedirs(UPLOAD_DIR,exist_ok=True)
 AI_RUNTIME={'enabled':False,'api_url':'','model':'','api_key':''}
 origins=os.getenv('FRONTEND_ORIGINS','http://localhost:5500,http://127.0.0.1:5500').split(',')
-app.add_middleware(CORSMiddleware,allow_origins=origins,allow_origin_regex=r'https://.*\.e2b\.app',allow_credentials=True,allow_methods=['*'],allow_headers=['*'])
+_extra = os.getenv('EXTRA_ORIGINS','')
+if _extra:
+    origins += [o.strip() for o in _extra.split(',') if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,
+    allow_origin_regex=r'https://.*\.(vercel\.app|onrender\.com|e2b\.app)|https?://localhost(:\d+)?',
+    allow_credentials=True,
+    allow_methods=['*'],
+    allow_headers=['*'],
+)
+STATIC_DIR=os.path.join(os.path.dirname(__file__),'static')
 @app.get('/')
-def root(): return {'service':'CampusCare API','status':'running','docs':'/docs'}
+def root():
+    if os.path.isdir(STATIC_DIR):
+        return FileResponse(os.path.join(STATIC_DIR,'index.html'))
+    return {'service':'CampusCare API','status':'running','docs':'/docs'}
+
+# Serve static frontend (css/js/assets) and sibling HTML pages when backend/static exists
+if os.path.isdir(STATIC_DIR):
+    for _sub in ('css','js','assets'):
+        _p = os.path.join(STATIC_DIR, _sub)
+        if os.path.isdir(_p):
+            app.mount('/' + _sub, StaticFiles(directory=_p, html=True), name='static_' + _sub)
+    @app.get('/{page}.html')
+    def _html_page(page: str):
+        f = os.path.join(STATIC_DIR, page + '.html')
+        if os.path.isfile(f):
+            return FileResponse(f)
+        raise HTTPException(404, 'Not found')
 @app.get('/api/health')
 def health(): return {'ok':True,'service':'CampusCare'}
 @app.post('/api/auth/login')
@@ -248,3 +276,7 @@ def save_ai_settings(payload:dict,u=Depends(current)):
     AI_RUNTIME['enabled']=bool(payload.get('enabled',False)); AI_RUNTIME['api_url']=str(payload.get('api_url','')).strip(); AI_RUNTIME['model']=str(payload.get('model','')).strip();
     if payload.get('api_key'): AI_RUNTIME['api_key']=str(payload['api_key']).strip()
     return get_ai_settings(u)
+
+if __name__ == '__main__':
+    import uvicorn
+    uvicorn.run('main:app', host='0.0.0.0', port=int(os.getenv('PORT', '8000')))
