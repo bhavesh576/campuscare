@@ -1,0 +1,5 @@
+-- Reference schema. The running prototype creates the same tables through SQLAlchemy.
+CREATE TABLE users (id INTEGER PRIMARY KEY, name VARCHAR(120), student_id VARCHAR(40) UNIQUE, email VARCHAR(160) UNIQUE, password VARCHAR(255), role VARCHAR(30));
+CREATE TABLE complaints (id INTEGER PRIMARY KEY, student_id VARCHAR(40), title VARCHAR(255), description TEXT, location VARCHAR(120), floor VARCHAR(20), room VARCHAR(40), severity VARCHAR(20), category VARCHAR(80), department VARCHAR(120), priority VARCHAR(20), hazard BOOLEAN, is_duplicate BOOLEAN, similarity FLOAT, related_issue_id INTEGER, duplicate_group_id INTEGER, prevalence_count INTEGER DEFAULT 1, keywords TEXT, status VARCHAR(30), analysis_source VARCHAR(60), latitude FLOAT, longitude FLOAT, created_at DATETIME, updated_at DATETIME);
+CREATE TABLE complaint_status_history (id INTEGER PRIMARY KEY, complaint_id INTEGER, old_status VARCHAR(30), new_status VARCHAR(30), changed_by VARCHAR(160), note VARCHAR(255), created_at DATETIME);
+CREATE TABLE notifications (id INTEGER PRIMARY KEY, user_id INTEGER, complaint_id INTEGER, message VARCHAR(255), read BOOLEAN DEFAULT FALSE, created_at DATETIME);
