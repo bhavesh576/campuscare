@@ -80,22 +80,29 @@ app.add_middleware(
     allow_methods=['*'],
     allow_headers=['*'],
 )
-STATIC_DIR=os.path.join(os.path.dirname(__file__),'static')
+# Look for frontend in multiple locations so it works in local dev AND on Render
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_FRONTEND_CANDIDATES = [
+    os.path.join(_HERE, 'static'),                   # build-time copied (render-build.sh)
+    os.path.join(_HERE, '..', 'frontend'),           # direct from repo (fallback)
+]
+FRONTEND_DIR = next((p for p in _FRONTEND_CANDIDATES if os.path.isdir(os.path.join(p, 'css'))), None)
+
 @app.get('/')
 def root():
-    if os.path.isdir(STATIC_DIR):
-        return FileResponse(os.path.join(STATIC_DIR,'index.html'))
-    return {'service':'CampusCare API','status':'running','docs':'/docs'}
+    if FRONTEND_DIR:
+        return FileResponse(os.path.join(FRONTEND_DIR, 'index.html'))
+    return {'service':'CampusCare API','status':'running','docs':'/docs','note':'Frontend not found. Place static files in backend/static or ../frontend'}
 
-# Serve static frontend (css/js/assets) and sibling HTML pages when backend/static exists
-if os.path.isdir(STATIC_DIR):
+# Serve static assets (css/js/assets) and sibling HTML pages
+if FRONTEND_DIR:
     for _sub in ('css','js','assets'):
-        _p = os.path.join(STATIC_DIR, _sub)
+        _p = os.path.join(FRONTEND_DIR, _sub)
         if os.path.isdir(_p):
             app.mount('/' + _sub, StaticFiles(directory=_p, html=True), name='static_' + _sub)
     @app.get('/{page}.html')
     def _html_page(page: str):
-        f = os.path.join(STATIC_DIR, page + '.html')
+        f = os.path.join(FRONTEND_DIR, page + '.html')
         if os.path.isfile(f):
             return FileResponse(f)
         raise HTTPException(404, 'Not found')
